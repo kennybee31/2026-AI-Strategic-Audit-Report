@@ -1,6 +1,6 @@
 # ==========================================
 # ShinyLive App: 2026 AI Strategic Audit Report
-# FINAL EDITION: Optimized Heatmap Brightness & Dynamic Advice
+# FINAL DEPLOYMENT VERSION - COMPATIBILITY FIX
 # ==========================================
 
 library(shiny)
@@ -11,11 +11,8 @@ library(bslib)
 
 # --- 核心配色：高對比審計色系 (絕對固定) ---
 palette <- c(
-  "ChatGPT" = "#003366",          # 深海軍藍
-  "Microsoft_Copilot" = "#007FFF", # 亮天藍
-  "Google_Gemini" = "#FFB300",    # 琥珀金
-  "Claude" = "#333333",           # 石墨黑
-  "Perplexity" = "#E63946"        # 寶石紅
+  "ChatGPT" = "#003366", "Microsoft_Copilot" = "#007FFF", 
+  "Google_Gemini" = "#FFB300", "Claude" = "#333333", "Perplexity" = "#E63946"
 )
 
 lang <- list(
@@ -29,7 +26,7 @@ lang <- list(
     legal_detail = "In accordance with the 2026 ruling on deceptive practices, this audit performs data de-biasing to reveal hidden technical debt.",
     guide_head = "METRIC DEFINITIONS",
     guide_a = "(A) Sentiment Waves: Y-axis (0.0-1.0) measures user trust. Higher = Positive. Black dashed line = Market Mean.",
-    guide_b = "(B) Risk Matrix: X-axis is 'Raw Star Ratings' (from Kaggle & Industry Feedback).",
+    guide_b = "(B) Risk Matrix: Correlating technical failure with Kaggle 'Raw User Star Ratings' (1-5).",
     guide_c = "(C) Truth Gap: Gray Dot = Raw Ads; Colored Dot = Audit Truth. Distance = Marketing Inflation.",
     data_src = "DATA: Kaggle Benchmark Datasets + Supplemental 2026 Audit Streams.",
     disclaimer = "Warning: Audit simulation based on ISO 42001. Not financial advice. 2026 Scenario modeling.",
@@ -54,7 +51,7 @@ lang <- list(
     guide_b = "(B) 風險矩陣：將技術失效與 Kaggle 數據中之「原始用戶星等(1-5)」進行關聯分析。",
     guide_c = "(C) 真相差距：灰點 = 廣告宣稱；彩點 = 審計真相。兩者距離代表「行銷溢價度」。",
     data_src = "數據溯源：Kaggle 基準數據集 + 2026 多元行業補強數據流。",
-    disclaimer = "警示：本工具僅供研究與稽核模擬使用，非官方投資建議。基於 2026 年模擬情境。",
+    disclaimer = "警示：本工具僅供研究與稽核模擬使用，非官方投資建議紀錄。基於 2026 年模擬情境。",
     plot_a = "(A) 2026 全年度校準情緒趨勢 (越高代表評價越正面)",
     plot_b = "(B) 跨品牌技術失效風險矩陣",
     plot_c = "(C) 核心實力：真相差距對比分析 (量化行銷溢價)",
@@ -130,7 +127,7 @@ server <- function(input, output, session) {
   output$insight_head_ui <- renderUI({ L()$insight_head })
   output$plot_c_footer <- renderUI({ ifelse(input$lang=="en", "● Gray = Raw Ads | ● Colored = Audit Truth", "● 灰色 = 廣告宣稱 | ● 彩色 = 審計真相") })
   
-  # (A) 市場情緒趨勢
+  # (A) 市場情緒趨勢 - 💡 修正線條顯示問題 (改用 geom_line)
   output$plotA <- renderPlot({
     w <- input$w_acad
     apps <- names(palette)
@@ -144,8 +141,8 @@ server <- function(input, output, session) {
     mean_df <- df %>% group_by(Month) %>% summarise(Val = mean(Val), .groups="drop")
     
     ggplot(df, aes(x = Month, y = Val, color = App, group = App)) + 
-      geom_smooth(method = "loess", se = FALSE, linewidth = 2) + 
-      geom_point(alpha = 0.4, size = 2) + 
+      geom_line(linewidth = 1.5) + # 💡 改為 geom_line 確保在 WASM 穩定顯示
+      geom_point(alpha = 0.5, size = 2) + 
       geom_line(data = mean_df, aes(x=Month, y=Val, group=1), color = "black", linetype = "dashed", linewidth = 1) + 
       scale_x_continuous(breaks = 1:12) + 
       scale_color_manual(values = palette) + 
@@ -153,14 +150,13 @@ server <- function(input, output, session) {
       labs(x = "Audit Timeline (2026)", y = L()$sentiment_col)
   })
   
-  # (B) 跨品牌風險矩陣 - 💡 配色亮度優化
+  # (B) 跨品牌風險矩陣 - 💡 高亮度配色
   output$plotB <- renderPlot({
     w <- input$w_acad
     expand.grid(App = factor(names(palette), levels = rev(names(palette))), Star = 1:5) %>% 
       mutate(Frust = runif(25, 20, 60) + (w * 15)) %>% 
       ggplot(aes(x = factor(Star), y = App, fill = Frust)) + 
       geom_tile(color = "white", linewidth = 1) + 
-      # 使用高亮度漸層：白色 -> 亮金 -> 鮮紅
       scale_fill_gradientn(colors = c("#FFFFFF", "#FFD54F", "#D32F2F")) + 
       theme_minimal() + labs(x = L()$stars_col, y = "", fill = "Risk Index %")
   })
